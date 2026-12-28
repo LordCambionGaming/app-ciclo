@@ -14,7 +14,7 @@ export function periodStarts(days: string[]): string[] {
   return s.filter((d, i) => i === 0 || diffDays(s[i - 1]!, d) > 2);
 }
 
-export function predict(days: string[], today: string) {
+export function predict(days: string[], today: string, usual = 28) {
   const starts = periodStarts(days.filter((d) => d <= today));
   const last = starts.at(-1);
   if (!last) return null;
@@ -22,13 +22,14 @@ export function predict(days: string[], today: string) {
   const lengths = starts.slice(1).map((d, i) => diffDays(starts[i]!, d))
     .filter((n) => n >= 15 && n <= 90).slice(-6).sort((a, b) => a - b);
   const mid = Math.floor(lengths.length / 2);
-  const cycle = lengths.length === 0 ? 28
+  const cycle = lengths.length === 0 ? usual
     : Math.round(lengths.length % 2 ? lengths[mid]! : (lengths[mid - 1]! + lengths[mid]!) / 2);
   const next = addDays(last, cycle);
   const ovulation = addDays(next, -14);
   return {
     cycleDay: diffDays(last, today) + 1,
     cycle,
+    assumed: lengths.length === 0,
     next,
     daysToNext: diffDays(today, next), // negativo = ritardo
     ovulation,
@@ -36,4 +37,17 @@ export function predict(days: string[], today: string) {
     fertileTo: addDays(ovulation, 1),
     reliable: lengths.length >= 3 && lengths.at(-1)! - lengths[0]! <= 7,
   };
+}
+
+// Durata tipica delle mestruazioni (mediana dei periodi registrati, 5 se non ci sono dati).
+export function periodLength(days: string[]): number {
+  const s = [...new Set(days)].sort();
+  const runs: number[] = [];
+  let start = s[0];
+  s.forEach((d, i) => {
+    const nextDay = s[i + 1];
+    if (!nextDay || diffDays(d, nextDay) > 2) { runs.push(diffDays(start!, d) + 1); start = nextDay; }
+  });
+  runs.sort((a, b) => a - b);
+  return runs[Math.floor(runs.length / 2)] ?? 5;
 }

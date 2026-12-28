@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, diffDays, periodStarts, predict } from './cycle.ts';
+import { addDays, diffDays, periodLength, periodStarts, predict } from './cycle.ts';
 
 test('date: cambio anno, bisestile, ora legale', () => {
   assert.equal(addDays('2026-12-31', 1), '2027-01-01');
@@ -20,4 +20,12 @@ test('mediana, affidabilità, mese saltato e ritardo', () => {
   const p = predict(d, '2026-05-05')!;
   assert.deepEqual([p.cycle, p.reliable, p.daysToNext], [30, true, -4]);
   assert.equal(predict([...d, '2026-09-01'], '2026-09-01')!.cycle, 30);
+});
+test('durata delle mestruazioni', () => {
+  assert.equal(periodLength([]), 5);
+  assert.equal(periodLength(['2026-01-01', '2026-01-02', '2026-01-04', '2026-02-01']), 4);
+});
+test('durata abituale usata solo senza cicli completi', () => {
+  assert.equal(predict(['2026-11-30'], '2026-12-28', 32)!.next, '2027-01-01');
+  assert.equal(predict(['2026-01-01', '2026-01-31'], '2026-02-01', 40)!.cycle, 30);
 });

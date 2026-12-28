@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --experimental-strip-types --test src/domain/cycle.test.ts",
     "typecheck": "tsc",
-    "start": "expo start --dev-client"
+    "start": "expo start"
   },
   "keywords": [],
   "author": "",
@@ -14,9 +14,9 @@
   "private": "true",
   "dependencies": {
     "expo": "~58.0.0",
+    "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.8",
-    "expo-dev-client": "~58.0.21",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.32",
     "expo-secure-store": "~58.0.3",

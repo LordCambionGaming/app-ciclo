@@ -19,20 +19,42 @@ async function open() {
   if (!cipher) throw new Error('Cifratura non disponibile: usa la build dell’app, non Expo Go.');
   await db.execAsync(`PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS day_logs (date TEXT PRIMARY KEY NOT NULL, flow INTEGER NOT NULL DEFAULT 0);
-    PRAGMA user_version = 1;`);
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);`);
+  const v = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  if ((v?.user_version ?? 0) < 2) {
+    await db.withTransactionAsync(() => db.execAsync(`
+      ALTER TABLE day_logs ADD COLUMN tags TEXT NOT NULL DEFAULT '[]';
+      ALTER TABLE day_logs ADD COLUMN temp REAL;
+      ALTER TABLE day_logs ADD COLUMN weight REAL;
+      ALTER TABLE day_logs ADD COLUMN sleep REAL;
+      ALTER TABLE day_logs ADD COLUMN notes TEXT NOT NULL DEFAULT '';
+      PRAGMA user_version = 2;`));
+  }
   return db;
 }
 
 const getDb = () => (dbPromise ??= open().catch((e) => { dbPromise = null; throw e; }));
 
-export async function getPeriodDays(): Promise<string[]> {
-  const rows = await (await getDb()).getAllAsync<{ date: string }>('SELECT date FROM day_logs WHERE flow > 0');
-  return rows.map((r) => r.date);
-}
+export type Day = { date: string; flow: number; tags: string[]; temp: number | null; weight: number | null; sleep: number | null; notes: string };
 
-export async function setPeriodDay(date: string, on: boolean) {
-  await (await getDb()).runAsync(
-    'INSERT INTO day_logs (date, flow) VALUES (?, ?) ON CONFLICT(date) DO UPDATE SET flow = excluded.flow',
-    date, on ? 2 : 0,
-  );
+export async function getDay(date: string): Promise<Day> {
+  const r = await (await getDb()).getFirstAsync<Omit<Day, 'tags'> & { tags: string }>('SELECT * FROM day_logs WHERE date = ?', date);
+  return r ? { ...r, tags: JSON.parse(r.tags) } : { date, flow: 0, tags: [], temp: null, weight: null, sleep: null, notes: '' };
+}
+export async function saveDay(d: Day) {
+  await (await getDb()).runAsync('INSERT OR REPLACE INTO day_logs (date, flow, tags, temp, weight, sleep, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    d.date, d.flow, JSON.stringify(d.tags), d.temp, d.weight, d.sleep, d.notes);
+}
+export async function deleteDay(date: string) {
+  await (await getDb()).runAsync('DELETE FROM day_logs WHERE date = ?', date);
+}
+// flow: 0 nessuno, 1 spotting (non conta come mestruazione), 2-4 flusso
+export async function getSummary() {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ date: string; flow: number }>('SELECT date, flow FROM day_logs');
+  const s = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'cycle'");
+  return { period: rows.filter((r) => r.flow > 1).map((r) => r.date), logged: rows.map((r) => r.date), usual: Number(s?.value ?? 28) };
+}
+export async function setUsualCycle(n: number) {
+  await (await getDb()).runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('cycle', ?)", String(n));
 }

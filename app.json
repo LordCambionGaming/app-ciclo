@@ -1,4 +1,48 @@
-{"expo":{"name":"Ciclo","slug":"app-ciclo","version":"0.1.0","scheme":"appciclo","orientation":"portrait","userInterfaceStyle":"automatic",
-"ios":{"bundleIdentifier":"com.example.appciclo","supportsTablet":false},
-"android":{"package":"com.example.appciclo","allowBackup":false},
-"plugins":["expo-router","expo-status-bar",["expo-sqlite",{"useSQLCipher":true}],"expo-secure-store"]}}
+{
+  "expo": {
+    "name": "Ciclo",
+    "slug": "app-ciclo",
+    "version": "0.2.0",
+    "scheme": "appciclo",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.example.appciclo",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.example.appciclo",
+      "allowBackup": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "buildArchs": [
+              "arm64-v8a"
+            ],
+            "useLegacyPackaging": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "enableMinifyInReleaseBuilds": true
+          }
+        }
+      ]
+    ],
+    "owner": "lordcambion",
+    "extra": {
+      "eas": {
+        "projectId": "6202fc1f-3dde-4531-ae08-c50af5091a98"
+      }
+    }
+  }
+}
