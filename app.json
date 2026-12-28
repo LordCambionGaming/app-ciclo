@@ -1,0 +1,4 @@
+{"expo":{"name":"Ciclo","slug":"app-ciclo","version":"0.1.0","scheme":"appciclo","orientation":"portrait","userInterfaceStyle":"automatic",
+"ios":{"bundleIdentifier":"com.example.appciclo","supportsTablet":false},
+"android":{"package":"com.example.appciclo","allowBackup":false},
+"plugins":["expo-router","expo-status-bar",["expo-sqlite",{"useSQLCipher":true}],"expo-secure-store"]}}
