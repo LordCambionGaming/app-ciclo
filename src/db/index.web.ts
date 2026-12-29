@@ -28,25 +28,54 @@ async function persist(next: Data) {
   localStorage.setItem(STORE, JSON.stringify({ v: 1, salt: b64(salt), iv: b64(iv), data: b64(new Uint8Array(enc)) }));
   data = next;
 }
-export const hasData = () => localStorage.getItem(STORE) !== null;
+// Senza password la chiave è generata a caso e salvata nel browser.
+const DEVICE = 'ciclo-key';
+const random = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+export const hasPassword = () => localStorage.getItem(STORE) !== null && localStorage.getItem(DEVICE) === null;
 export async function unlock(password: string) {
   const text = localStorage.getItem(STORE);
   if (text) {
     const r = await decrypt(text, password);
     key = r.k; salt = r.s; data = r.d;
   } else {
-    salt = crypto.getRandomValues(new Uint8Array(16));
-    key = await derive(password, salt);
-    await persist({ days: {}, usual: 28 });
+    await protect(password, { days: {}, usual: 28 });
   }
 }
-export const backupText = () => localStorage.getItem(STORE)!;
-export async function restore(text: string, password: string) {
-  await decrypt(text, password); // se fallisce, i dati attuali non vengono toccati
-  localStorage.setItem(STORE, text);
-  await unlock(password);
+export async function openWithoutPassword() {
+  let secret = localStorage.getItem(DEVICE);
+  if (!secret) localStorage.setItem(DEVICE, (secret = random()));
+  await unlock(secret);
 }
-export const wipe = () => localStorage.removeItem(STORE);
+async function protect(password: string, next: Data) {
+  salt = crypto.getRandomValues(new Uint8Array(16));
+  key = await derive(password, salt);
+  await persist(next);
+}
+export async function setPassword(password: string | null) {
+  if (password === null) {
+    const secret = random();
+    localStorage.setItem(DEVICE, secret);
+    await protect(secret, data);
+  } else {
+    await protect(password, data);
+    localStorage.removeItem(DEVICE);
+  }
+}
+// Il backup è sempre cifrato con una password, anche se l'app non ne ha una.
+export async function backupText(password: string) {
+  const s = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const enc = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await derive(password, s), new TextEncoder().encode(JSON.stringify(data)));
+  return JSON.stringify({ v: 1, salt: b64(s), iv: b64(iv), data: b64(new Uint8Array(enc)) });
+}
+export async function restore(text: string, password: string) {
+  const { d } = await decrypt(text, password); // se fallisce, i dati attuali restano
+  await persist(d);
+}
+export function wipe() {
+  localStorage.removeItem(STORE);
+  localStorage.removeItem(DEVICE);
+}
 
 export async function getDay(date: string): Promise<Day> {
   return data.days[date] ?? { date, flow: 0, tags: [], temp: null, weight: null, sleep: null, notes: '' };
