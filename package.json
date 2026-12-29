@@ -4,7 +4,7 @@
   "description": "",
   "main": "expo-router/entry",
   "scripts": {
-    "test": "node --experimental-strip-types --test src/domain/cycle.test.ts src/domain/stats.test.ts src/db/index.web.test.ts",
+    "test": "node --experimental-strip-types --test src/domain/cycle.test.ts src/domain/stats.test.ts src/domain/export.test.ts src/db/index.web.test.ts",
     "typecheck": "tsc",
     "start": "expo start",
     "web:build": "expo export -p web && node scripts/pwa.mjs"
