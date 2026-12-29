@@ -91,3 +91,4 @@ export async function getSummary() {
   return { period: all.filter((d) => d.flow > 1).map((d) => d.date), logged: all.map((d) => d.date), usual: data.usual };
 }
 export const setUsualCycle = (usual: number) => persist({ ...data, usual });
+export const getAllDays = async (): Promise<Day[]> => Object.values(data.days).sort((a, b) => a.date.localeCompare(b.date));

@@ -58,3 +58,7 @@ export async function getSummary() {
 export async function setUsualCycle(n: number) {
   await (await getDb()).runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('cycle', ?)", String(n));
 }
+export async function getAllDays(): Promise<Day[]> {
+  const rows = await (await getDb()).getAllAsync<Omit<Day, 'tags'> & { tags: string }>('SELECT * FROM day_logs ORDER BY date');
+  return rows.map((r) => ({ ...r, tags: JSON.parse(r.tags) }));
+}

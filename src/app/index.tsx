@@ -43,6 +43,7 @@ export default function Today() {
       )}
       {button('Compila il diario di oggi', () => router.push(`/giorno/${today}`))}
       {button('Apri il calendario', () => router.push('/calendario'))}
+      {button('Analisi e storico', () => router.push('/analisi'))}
     </ScrollView>
   );
 }
