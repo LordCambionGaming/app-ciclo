@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Day, deleteDay, getDay, saveDay } from '../../db';
+import { confirmDelete, notify } from '../../dialog';
 import { todayISO } from '../../domain/cycle';
 import { fmt, useColors } from '../../theme';
 
@@ -19,7 +20,7 @@ export default function DayScreen() {
   const c = useColors();
   const [day, setDay] = useState<Day | null>(null);
   const [text, setText] = useState({ temp: '', weight: '', sleep: '' });
-  const fail = (e: unknown) => Alert.alert('Non riuscito', String(e));
+  const fail = (e: unknown) => notify('Non riuscito', String(e));
 
   useEffect(() => {
     getDay(date).then((d) => {
@@ -43,15 +44,12 @@ export default function DayScreen() {
     for (const [k, label, min, max] of NUMBERS) {
       const raw = text[k].trim().replace(',', '.');
       const n = raw === '' ? null : Number(raw);
-      if (n !== null && !(n >= min && n <= max)) return Alert.alert('Valore non valido', `${label}: tra ${min} e ${max}.`);
+      if (n !== null && !(n >= min && n <= max)) return notify('Valore non valido', `${label}: tra ${min} e ${max}.`);
       next[k] = n;
     }
-    saveDay(next).then(() => router.back()).catch(fail);
+    saveDay(next).then(() => (router.canGoBack() ? router.back() : router.replace('/'))).catch(fail);
   };
-  const remove = () => Alert.alert('Cancellare questo giorno?', fmt(date), [
-    { text: 'Annulla', style: 'cancel' },
-    { text: 'Cancella', style: 'destructive', onPress: () => { deleteDay(date).then(() => router.back()).catch(fail); } },
-  ]);
+  const remove = () => confirmDelete('Cancellare questo giorno?', fmt(date), () => { deleteDay(date).then(() => (router.canGoBack() ? router.back() : router.replace('/'))).catch(fail); });
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>

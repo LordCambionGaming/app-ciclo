@@ -2,7 +2,7 @@
   "expo": {
     "name": "Ciclo",
     "slug": "app-ciclo",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "scheme": "appciclo",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -43,6 +43,12 @@
       "eas": {
         "projectId": "6202fc1f-3dde-4531-ae08-c50af5091a98"
       }
+    },
+    "web": {
+      "output": "single"
+    },
+    "experiments": {
+      "baseUrl": "/app-ciclo"
     }
   }
 }
