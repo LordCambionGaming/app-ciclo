@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { backupText, hasPassword, openWithoutPassword, restore, setPassword, unlock, wipe } from './db/index.web';
+import { backupText, hasPassword, openWithoutPassword, readBackup, replaceData, setPassword, unlock, wipe } from './db/index.web';
 import { useColors } from './theme';
 
 export function Gate({ children }: { children: ReactNode }) {
@@ -10,15 +10,19 @@ export function Gate({ children }: { children: ReactNode }) {
   const [text, setText] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false); // apertura automatica non riuscita
   const run = async (job: () => Promise<void>) => {
     setBusy(true); setMessage('');
     try { await job(); setText(''); }
-    catch { setMessage('Operazione non riuscita: controlla la password o il file.'); }
+    catch { setMessage('Operazione non riuscita: controlla la password o il file. I dati non sono stati modificati.'); }
     setBusy(false);
   };
   useEffect(() => {
     navigator.storage?.persist?.();
-    if (!hasPassword()) run(async () => { await openWithoutPassword(); setOpen(true); });
+    if (!hasPassword()) run(async () => {
+      try { await openWithoutPassword(); setOpen(true); }
+      catch (e) { setFailed(true); throw e; }
+    });
   }, []);
   const long = (job: () => Promise<void>) => (text.length < 8 ? setMessage('Scrivi una password di almeno 8 caratteri.') : run(job));
   const enter = () => run(async () => { await unlock(text); setOpen(true); });
@@ -35,7 +39,12 @@ export function Gate({ children }: { children: ReactNode }) {
     input.type = 'file';
     input.onchange = () => {
       const file = input.files?.[0];
-      if (file && window.confirm('Sostituire i dati attuali con il backup?')) run(async () => { await restore(await file.text(), text); window.location.reload(); });
+      if (file) run(async () => {
+        const backup = await readBackup(await file.text(), text); // controllato prima di chiedere conferma
+        if (!window.confirm(`Sostituire i dati attuali con il backup (${Object.keys(backup.days).length} giorni)?`)) return;
+        await replaceData(backup);
+        window.location.reload();
+      });
     };
     input.click();
   };
@@ -54,7 +63,7 @@ export function Gate({ children }: { children: ReactNode }) {
 
   if (!open) return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={page}>
-      {hasPassword() ? (
+      {hasPassword() || failed ? (
         <>
           <Text style={{ color: c.text, fontSize: 28 }}>Bentornata</Text>
           {field}{note}
